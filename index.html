@@ -283,7 +283,16 @@ async function gOdd(d){
 /* ---------- 5. التتبّع ---------- */
 async function gTrack(d){
   const total=Math.min(13,5+Math.floor(d/4)),k=Math.min(4,1+Math.floor(d/9)),sp=Math.min(.62,.2+d*.013),T=Math.min(7500,4200+d*100),bl=d>=16;
-  const ds=[];for(let i=0;i<total;i++){const el=mk('o dot'),a=Math.random()*6.28;ds.push({el,x:.12+Math.random()*.76,y:.12+Math.random()*.76,vx:Math.cos(a),vy:Math.sin(a),s:d>=10?.65+Math.random()*.7:1})}
+  const MD=.076,ds=[];let tries=0;
+  while(ds.length<total&&tries++<4000){const x=.12+Math.random()*.76,y=.12+Math.random()*.76;if(tries<3000&&ds.some(o=>Math.hypot(o.x-x,o.y-y)<MD*1.6))continue;
+    const el=mk('o dot'),a=Math.random()*6.28;ds.push({el,x,y,vx:Math.cos(a),vy:Math.sin(a),s:d>=10?.65+Math.random()*.7:1})}
+  /* تصادم: النقاط ما تدخل في بعض، تتباعد وترتد */
+  const collide=()=>{for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++){const a=ds[i],b=ds[j];let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy);
+    if(dd>=MD)continue;if(dd<1e-6){dx=1;dy=0;dd=1}else{dx/=dd;dy/=dd}
+    const push=(MD-dd)/2;a.x-=dx*push;a.y-=dy*push;b.x+=dx*push;b.y+=dy*push;
+    const pa=a.vx*dx+a.vy*dy,pb=b.vx*dx+b.vy*dy;
+    if(pa>0){a.vx-=2*pa*dx;a.vy-=2*pa*dy}if(pb<0){b.vx-=2*pb*dx;b.vy-=2*pb*dy}
+    for(const o of [a,b]){o.x=clamp(o.x,.06,.94);o.y=clamp(o.y,.06,.94)}}};
   const tg=shuffle([...ds.keys()]).slice(0,k),draw=()=>ds.forEach(o=>P(o.el,o.x,o.y));draw();
   tg.forEach(i=>ds[i].el.classList.add('t'));hint(k>1?`احفظ ${k} نقاط الحمراء`:'احفظ النقطة الحمراء');await wait(1800);
   tg.forEach(i=>ds[i].el.classList.remove('t'));hint(bl?'تابعها… بتختفي لحظة':'تابعها…',bl);await wait(300);
@@ -291,6 +300,7 @@ async function gTrack(d){
   await new Promise((r,j)=>{let last=performance.now();const t0=last;const f=n=>{if(t!==RUN)return j(ABORT);const dt=Math.min(.05,(n-last)/1000);last=n;
     for(const o of ds){const a=(Math.random()-.5)*2.4*dt,c=Math.cos(a),s=Math.sin(a);[o.vx,o.vy]=[o.vx*c-o.vy*s,o.vx*s+o.vy*c];
       o.x+=o.vx*sp*o.s*dt;o.y+=o.vy*sp*o.s*dt;if(o.x<.06||o.x>.94){o.vx*=-1;o.x=clamp(o.x,.06,.94)}if(o.y<.06||o.y>.94){o.vy*=-1;o.y=clamp(o.y,.06,.94)}}
+    collide();
     if(bl){const e=n-t0;A.classList.toggle('blink',e>T*.45&&e<T*.45+400)}
     draw();n-t0<T?requestAnimationFrame(f):r()};requestAnimationFrame(f)});
   A.classList.remove('blink');
@@ -332,7 +342,7 @@ async function gStroop(d){
 }
 /* ---------- 8. لمحة عين ---------- */
 async function gGlance(d){
-  const two=d>=12,show=Math.max(220,950-d*20);let N=Math.min(24,4+Math.floor(d/1.8)+rnd(3));const X=two?Math.min(16,3+rnd(4)+Math.floor(d/4)):0;
+  const two=d>=12,show=Math.max(650,1600-d*25)+(two?300:0);let N=Math.min(24,4+Math.floor(d/1.8)+rnd(3));const X=two?Math.min(16,3+rnd(4)+Math.floor(d/4)):0;
   if(two)N=Math.min(N,14+rnd(4));
   const pts=[];let tries=0;
   while(pts.length<N+X&&tries++<6000){const x=.1+Math.random()*.8,y=.1+Math.random()*.6;if(pts.every(p=>Math.hypot(p.x-x,p.y-y)>.07))pts.push({x,y})}
